@@ -90,3 +90,6 @@ tfoot .ok{color:var(--win)} tfoot .bad{color:#ffb86b}
 #winner p{font:400 1.3rem 'Rye',Georgia,serif;color:var(--gold);margin:10px 0 0}
 @keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#winner img{animation:none}}
+#winnerImgs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#winnerImgs img{width:min(200px,45%)}
+#winner img.cut{border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 14px rgba(232,195,90,.8))}

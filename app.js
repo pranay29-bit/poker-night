@@ -126,6 +126,10 @@
     const ranked = [...s.players].sort((a, b) => total(b) - total(a));
     const medals = ['🥇', '🥈', '🥉'];
     $('#settleSub').textContent = `${fmtDate(d)} · ${sl} · ${s.games} game${s.games === 1 ? '' : 's'}`;
+    const top = total(ranked[0]);
+    const stars = top > 0 ? ranked.filter(p => isZero(total(p) - top) && /\b(golu|pranay)\b/i.test(p.name)) : [];
+    $('#winner').hidden = !stars.length;
+    $('#winnerText').textContent = stars.map(p => p.name).join(' & ') + ' takes the pot!';
     $('#board').innerHTML = ranked.map((p, i) => `<li><span class="rank">${medals[i] || i + 1}</span><span class="n">${esc(p.name)}</span><span class="${cls(total(p))}">${fmt(total(p))}</span></li>`).join('');
     $('#check').textContent = 'Every game balanced to 0.';
     const pays = settlements(s.players);

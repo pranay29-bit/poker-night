@@ -84,3 +84,9 @@ tfoot td{border-top:2px solid rgba(232,195,90,.4);font:700 1.05rem 'Barlow Conde
 tfoot td.name{color:var(--gold)}
 tfoot .ok{color:var(--win)} tfoot .bad{color:#ffb86b}
 .warnbox{border-color:#ffb86b} .warnbox h2{color:#ffb86b;font-size:1.5rem} .warnbox p{text-align:center;font-size:1.05rem}
+
+#winner{text-align:center;margin:0 0 16px}
+#winner img{width:min(220px,60%);border-radius:16px;border:3px solid var(--gold);box-shadow:0 0 28px rgba(232,195,90,.6);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+#winner p{font:400 1.3rem 'Rye',Georgia,serif;color:var(--gold);margin:10px 0 0}
+@keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#winner img{animation:none}}

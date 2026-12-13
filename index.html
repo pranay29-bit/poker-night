@@ -58,7 +58,7 @@
       <button class="cta" id="addGame">+ New game</button>
       <button class="gold" id="settle">Settle up</button>
     </div>
-    <p class="hint">Enter each player's net result for the game: positive for chips won, negative for chips lost. Use ± to flip the sign.</p>
+    <p class="hint">Enter each player's net result for the game: positive for chips won, negative for chips lost. Use ± to flip the sign. Every game must add up to 0 (see Game check). Totals appear only after you settle up.</p>
   </section>
 </main>
 
@@ -74,6 +74,12 @@
     <button class="ghost" id="copy">Copy summary</button>
     <button class="cta" id="closeDlg">Back to table</button>
   </div>
+</dialog>
+
+<dialog id="warnDlg" class="warnbox">
+  <h2>Game doesn't balance</h2>
+  <p id="warnMsg"></p>
+  <div class="actions"><button class="cta" id="okWarn">Fix it</button></div>
 </dialog>
 
 <footer>

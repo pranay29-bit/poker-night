@@ -10,7 +10,11 @@
   // Winner stickers: players whose name matches get this image if they win
   const STICKERS = [
     { re: /\b(golu|pranay)\b/i, img: 'assets/golu.webp' },
-    { re: /\b(anuj|bhua)\b/i, img: 'assets/anuj.webp' }
+    { re: /\b(anuj|bhua)\b/i, img: 'assets/anuj.webp' },
+    { re: /\b(bhaisahab|parakh)\b/i, img: 'assets/parakh.webp', cutout: true },
+    { re: /\b(kavish|krc)\b/i, img: 'assets/kavish.webp', cutout: true },
+    { re: /\b(tushar|bantu)\b/i, img: 'assets/tushar.webp', cutout: true },
+    { re: /\b(aditya|raju)\b/i, img: 'assets/raju.webp', cutout: true }
   ];
   const ICON = { Morning: '🌅', Afternoon: '☀️', Evening: '🌆', Night: '🌙' };
   const fmtDate = d => new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -136,7 +140,7 @@
     const stars = top > 0 ? ranked.filter(p => isZero(total(p) - top) && stickerFor(p.name)) : [];
     $('#winner').hidden = !stars.length;
     $('#winnerText').textContent = stars.map(p => p.name).join(' & ') + ' takes the pot!';
-    $('#winnerImgs').innerHTML = [...new Set(stars.map(p => stickerFor(p.name).img))].map(src => `<img src="${src}" alt="Winner celebration sticker">`).join('');
+    $('#winnerImgs').innerHTML = [...new Map(stars.map(p => [stickerFor(p.name).img, stickerFor(p.name)])).values()].map(s => `<img class="${s.cutout ? 'cut' : ''}" src="${s.img}" alt="Winner celebration sticker">`).join('');
     $('#board').innerHTML = ranked.map((p, i) => `<li><span class="rank">${medals[i] || i + 1}</span><span class="n">${esc(p.name)}</span><span class="${cls(total(p))}">${fmt(total(p))}</span></li>`).join('');
     $('#check').textContent = 'Every game balanced to 0.';
     const pays = settlements(s.players);

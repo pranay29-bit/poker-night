@@ -14,6 +14,18 @@
   const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sess = () => store.sessions[cur];
   const total = p => p.scores.reduce((a, b) => a + (+b || 0), 0);
+  const gameSum = (s, i) => s.players.reduce((a, p) => a + (+p.scores[i] || 0), 0);
+  const isZero = n => Math.abs(n) < 0.005;
+  const badGame = s => { for (let i = 0; i < s.games; i++) if (!isZero(gameSum(s, i))) return i; return -1; };
+  const sumLabel = n => isZero(n) ? '✓ 0' : '⚠ ' + fmt(n);
+  function warn(msg) { $('#warnMsg').textContent = msg; $('#warnDlg').showModal(); }
+  function paintSums() {
+    const s = sess();
+    for (let i = 0; i < s.games; i++) {
+      const el = $('#s' + i); if (!el) continue;
+      const v = gameSum(s, i); el.textContent = sumLabel(v); el.className = isZero(v) ? 'ok' : 'bad';
+    }
+  }
 
   // HOME
   $('#date').value = today();
@@ -50,17 +62,19 @@
     if (!s.players.length) { $('#grid').innerHTML = ''; return; }
     let h = '<thead><tr><th style="text-align:left">Player</th>';
     for (let i = 0; i < g; i++) h += `<th>Game ${i + 1}</th>`;
-    h += '<th>Total</th></tr></thead><tbody>';
+    h += '</tr></thead><tbody>';
     s.players.forEach((p, pi) => {
       h += `<tr><td class="name"><button data-del="${pi}" title="Remove ${esc(p.name)}" aria-label="Remove ${esc(p.name)}">✕</button>${esc(p.name)}</td>`;
       for (let i = 0; i < g; i++) {
         const v = p.scores[i] ?? 0;
         h += `<td><div class="cell"><input type="number" step="any" inputmode="decimal" value="${v === 0 ? '' : v}" placeholder="0" class="${cls(v)}" data-p="${pi}" data-g="${i}" aria-label="${esc(p.name)} game ${i + 1}"><button data-flip="${pi}:${i}" title="Flip sign" aria-label="Flip sign">±</button></div></td>`;
       }
-      const t = total(p);
-      h += `<td class="total ${cls(t)}" id="t${pi}">${fmt(t)}</td></tr>`;
+      h += '</tr>';
     });
-    $('#grid').innerHTML = h + '</tbody>';
+    h += '</tbody><tfoot><tr><td class="name">Game check</td>';
+    for (let i = 0; i < g; i++) h += `<td id="s${i}"></td>`;
+    $('#grid').innerHTML = h + '</tr></tfoot>';
+    paintSums();
   }
   $('#addForm').onsubmit = e => {
     e.preventDefault();
@@ -75,8 +89,7 @@
     const i = e.target; if (!i.dataset.p) return;
     const p = sess().players[i.dataset.p]; p.scores[i.dataset.g] = parseFloat(i.value) || 0;
     i.className = cls(p.scores[i.dataset.g]);
-    const t = $('#t' + i.dataset.p); t.textContent = fmt(total(p)); t.className = 'total ' + cls(total(p));
-    save();
+    paintSums(); save();
   });
   $('#grid').addEventListener('click', e => {
     const s = sess(); const b = e.target.closest('button'); if (!b) return;
@@ -87,7 +100,10 @@
       const [pi, gi] = b.dataset.flip.split(':'); s.players[pi].scores[gi] = -(s.players[pi].scores[gi] || 0); save(); render();
     }
   });
-  $('#addGame').onclick = () => { const s = sess(); s.games++; s.players.forEach(p => p.scores.push(0)); save(); render(); };
+  $('#addGame').onclick = () => {
+    const s = sess(); const b = badGame(s);
+    if (b >= 0) return warn(`Game ${b + 1} doesn't add up to 0 (off by ${fmt(gameSum(s, b))}). Fix the entries before starting the next game.`);
+    s.games++; s.players.forEach(p => p.scores.push(0)); save(); render(); };
 
   // SETTLE
   function settlements(players) {
@@ -105,19 +121,19 @@
   let summary = '';
   $('#settle').onclick = () => {
     const s = sess(); const [d, sl] = cur.split('|');
+    const b = badGame(s);
+    if (b >= 0) return warn(`Game ${b + 1} doesn't add up to 0 (off by ${fmt(gameSum(s, b))}). Every game must balance before you settle up.`);
     const ranked = [...s.players].sort((a, b) => total(b) - total(a));
     const medals = ['🥇', '🥈', '🥉'];
     $('#settleSub').textContent = `${fmtDate(d)} · ${sl} · ${s.games} game${s.games === 1 ? '' : 's'}`;
     $('#board').innerHTML = ranked.map((p, i) => `<li><span class="rank">${medals[i] || i + 1}</span><span class="n">${esc(p.name)}</span><span class="${cls(total(p))}">${fmt(total(p))}</span></li>`).join('');
-    const sum = s.players.reduce((a, p) => a + total(p), 0);
-    const bal = Math.abs(sum) < 0.005;
-    $('#check').className = bal ? '' : 'warn';
-    $('#check').textContent = bal ? 'Books balance: wins and losses cancel out.' : `Heads up: totals are off by ${fmt(sum)}. Check the game entries.`;
+    $('#check').textContent = 'Every game balanced to 0.';
     const pays = settlements(s.players);
     $('#pays').innerHTML = pays.length ? pays.map(x => `<li>${x}</li>`).join('') : '<li>Nobody owes anything.</li>';
     summary = `Poker Night · ${fmtDate(d)} · ${sl}\n` + ranked.map(p => `${p.name}: ${fmt(total(p))}`).join('\n') + '\n\n' + (pays.length ? pays.map(x => x.replace(/<\/?b>/g, '')).join('\n') : 'All square.');
     $('#settleDlg').showModal();
   };
+  $('#okWarn').onclick = () => $('#warnDlg').close();
   $('#closeDlg').onclick = () => $('#settleDlg').close();
   $('#copy').onclick = async e => { try { await navigator.clipboard.writeText(summary); e.target.textContent = 'Copied!'; } catch { e.target.textContent = 'Copy failed'; } setTimeout(() => e.target.textContent = 'Copy summary', 1500); };
 

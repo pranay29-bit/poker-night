@@ -79,3 +79,8 @@ dialog h3{color:var(--gold);font-size:1.1rem;margin:18px 0 8px}
 footer{max-width:860px;margin:10px auto 28px;padding:0 16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 @media (max-width:480px){.slots{gap:6px}.slots button{font-size:.8rem}.addrow{flex-direction:column}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+tfoot td{border-top:2px solid rgba(232,195,90,.4);font:700 1.05rem 'Barlow Condensed',sans-serif;padding-top:10px}
+tfoot td.name{color:var(--gold)}
+tfoot .ok{color:var(--win)} tfoot .bad{color:#ffb86b}
+.warnbox{border-color:#ffb86b} .warnbox h2{color:#ffb86b;font-size:1.5rem} .warnbox p{text-align:center;font-size:1.05rem}

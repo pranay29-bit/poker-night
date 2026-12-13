@@ -1,0 +1,143 @@
+(() => {
+  const KEY = 'pokerNight.v1';
+  const $ = s => document.querySelector(s);
+  const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: {} }; } catch { return { sessions: {} }; } })();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const hour = new Date().getHours();
+  let slot = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : hour < 21 ? 'Evening' : 'Night';
+  let cur = null; // session key
+  const ICON = { Morning: '🌅', Afternoon: '☀️', Evening: '🌆', Night: '🌙' };
+  const fmtDate = d => new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const fmt = n => (n > 0 ? '+' : '') + (Math.round(n * 100) / 100);
+  const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+  const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sess = () => store.sessions[cur];
+  const total = p => p.scores.reduce((a, b) => a + (+b || 0), 0);
+
+  // HOME
+  $('#date').value = today();
+  function paintSlots() { document.querySelectorAll('#slots button').forEach(b => b.classList.toggle('on', b.dataset.slot === slot)); }
+  $('#slots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { slot = b.dataset.slot; paintSlots(); } });
+  paintSlots();
+
+  function paintHistory() {
+    const keys = Object.keys(store.sessions).sort().reverse();
+    $('#historyPanel').hidden = !keys.length;
+    $('#history').innerHTML = keys.map(k => {
+      const [d, s] = k.split('|'); const n = store.sessions[k].players.length;
+      return `<li><button data-k="${k}"><span>${ICON[s]} ${fmtDate(d)} · ${s}</span><small>${n} player${n === 1 ? '' : 's'}</small></button></li>`;
+    }).join('');
+  }
+  $('#history').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openTable(b.dataset.k); });
+  $('#open').onclick = () => { const d = $('#date').value; if (!d) return $('#date').focus(); openTable(d + '|' + slot); };
+
+  function openTable(k) {
+    cur = k;
+    if (!store.sessions[k]) { store.sessions[k] = { players: [], games: 1 }; save(); }
+    const [d, s] = k.split('|');
+    $('#tableTitle').textContent = `${ICON[s]} ${fmtDate(d)} · ${s}`;
+    $('#home').hidden = true; $('#table').hidden = false;
+    render(); window.scrollTo(0, 0);
+  }
+  $('#back').onclick = () => { cur = null; $('#table').hidden = true; $('#home').hidden = false; paintHistory(); };
+
+  // TABLE
+  function render() {
+    const s = sess(); const g = s.games;
+    $('#empty').hidden = s.players.length > 0;
+    $('#settle').disabled = !s.players.length;
+    if (!s.players.length) { $('#grid').innerHTML = ''; return; }
+    let h = '<thead><tr><th style="text-align:left">Player</th>';
+    for (let i = 0; i < g; i++) h += `<th>Game ${i + 1}</th>`;
+    h += '<th>Total</th></tr></thead><tbody>';
+    s.players.forEach((p, pi) => {
+      h += `<tr><td class="name"><button data-del="${pi}" title="Remove ${esc(p.name)}" aria-label="Remove ${esc(p.name)}">✕</button>${esc(p.name)}</td>`;
+      for (let i = 0; i < g; i++) {
+        const v = p.scores[i] ?? 0;
+        h += `<td><div class="cell"><input type="number" step="any" inputmode="decimal" value="${v === 0 ? '' : v}" placeholder="0" class="${cls(v)}" data-p="${pi}" data-g="${i}" aria-label="${esc(p.name)} game ${i + 1}"><button data-flip="${pi}:${i}" title="Flip sign" aria-label="Flip sign">±</button></div></td>`;
+      }
+      const t = total(p);
+      h += `<td class="total ${cls(t)}" id="t${pi}">${fmt(t)}</td></tr>`;
+    });
+    $('#grid').innerHTML = h + '</tbody>';
+  }
+  $('#addForm').onsubmit = e => {
+    e.preventDefault();
+    const name = $('#pname').value.trim(); if (!name) return;
+    const s = sess();
+    if (s.players.some(p => p.name.toLowerCase() === name.toLowerCase())) { $('#pname').setCustomValidity('Already seated'); $('#pname').reportValidity(); return; }
+    s.players.push({ name, scores: Array(s.games).fill(0) });
+    save(); $('#pname').value = ''; render(); $('#pname').focus();
+  };
+  $('#pname').oninput = e => e.target.setCustomValidity('');
+  $('#grid').addEventListener('input', e => {
+    const i = e.target; if (!i.dataset.p) return;
+    const p = sess().players[i.dataset.p]; p.scores[i.dataset.g] = parseFloat(i.value) || 0;
+    i.className = cls(p.scores[i.dataset.g]);
+    const t = $('#t' + i.dataset.p); t.textContent = fmt(total(p)); t.className = 'total ' + cls(total(p));
+    save();
+  });
+  $('#grid').addEventListener('click', e => {
+    const s = sess(); const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.del !== undefined) {
+      const p = s.players[b.dataset.del];
+      if (confirm(`Remove ${p.name} and all their entries?`)) { s.players.splice(b.dataset.del, 1); save(); render(); }
+    } else if (b.dataset.flip) {
+      const [pi, gi] = b.dataset.flip.split(':'); s.players[pi].scores[gi] = -(s.players[pi].scores[gi] || 0); save(); render();
+    }
+  });
+  $('#addGame').onclick = () => { const s = sess(); s.games++; s.players.forEach(p => p.scores.push(0)); save(); render(); };
+
+  // SETTLE
+  function settlements(players) {
+    const pos = players.filter(p => total(p) > 0).map(p => ({ n: p.name, a: total(p) })).sort((a, b) => b.a - a.a);
+    const neg = players.filter(p => total(p) < 0).map(p => ({ n: p.name, a: -total(p) })).sort((a, b) => b.a - a.a);
+    const out = []; let i = 0, j = 0;
+    while (i < neg.length && j < pos.length) {
+      const x = Math.min(neg[i].a, pos[j].a);
+      if (x > 0.005) out.push(`<b>${esc(neg[i].n)}</b> pays <b>${esc(pos[j].n)}</b> ${Math.round(x * 100) / 100}`);
+      neg[i].a -= x; pos[j].a -= x;
+      if (neg[i].a < 0.005) i++; if (pos[j].a < 0.005) j++;
+    }
+    return out;
+  }
+  let summary = '';
+  $('#settle').onclick = () => {
+    const s = sess(); const [d, sl] = cur.split('|');
+    const ranked = [...s.players].sort((a, b) => total(b) - total(a));
+    const medals = ['🥇', '🥈', '🥉'];
+    $('#settleSub').textContent = `${fmtDate(d)} · ${sl} · ${s.games} game${s.games === 1 ? '' : 's'}`;
+    $('#board').innerHTML = ranked.map((p, i) => `<li><span class="rank">${medals[i] || i + 1}</span><span class="n">${esc(p.name)}</span><span class="${cls(total(p))}">${fmt(total(p))}</span></li>`).join('');
+    const sum = s.players.reduce((a, p) => a + total(p), 0);
+    const bal = Math.abs(sum) < 0.005;
+    $('#check').className = bal ? '' : 'warn';
+    $('#check').textContent = bal ? 'Books balance: wins and losses cancel out.' : `Heads up: totals are off by ${fmt(sum)}. Check the game entries.`;
+    const pays = settlements(s.players);
+    $('#pays').innerHTML = pays.length ? pays.map(x => `<li>${x}</li>`).join('') : '<li>Nobody owes anything.</li>';
+    summary = `Poker Night · ${fmtDate(d)} · ${sl}\n` + ranked.map(p => `${p.name}: ${fmt(total(p))}`).join('\n') + '\n\n' + (pays.length ? pays.map(x => x.replace(/<\/?b>/g, '')).join('\n') : 'All square.');
+    $('#settleDlg').showModal();
+  };
+  $('#closeDlg').onclick = () => $('#settleDlg').close();
+  $('#copy').onclick = async e => { try { await navigator.clipboard.writeText(summary); e.target.textContent = 'Copied!'; } catch { e.target.textContent = 'Copy failed'; } setTimeout(() => e.target.textContent = 'Copy summary', 1500); };
+
+  // BACKUP
+  $('#export').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }));
+    a.download = `poker-night-backup-${today()}.json`; a.click();
+  };
+  $('#import').onchange = async e => {
+    try {
+      const data = JSON.parse(await e.target.files[0].text());
+      if (!data.sessions) throw 0;
+      Object.assign(store.sessions, data.sessions); save(); paintHistory(); alert('Backup imported.');
+    } catch { alert('That file is not a valid Poker Night backup.'); }
+    e.target.value = '';
+  };
+  $('#wipe').onclick = () => {
+    if (!cur) return alert('Open a table first, then clear it.');
+    if (confirm('Delete this whole table and its entries?')) { delete store.sessions[cur]; save(); $('#back').click(); }
+  };
+  paintHistory();
+})();

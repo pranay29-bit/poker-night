@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poker Night Ledger</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#120a08">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg"></div>
+<main>
+  <!-- HOME -->
+  <section id="home">
+    <h1 class="title"><span class="suit">♠</span> Poker Night <span class="suit red">♥</span></h1>
+    <p class="tag">The dealer's ledger. Pick the night, seat the players, settle the pot.</p>
+
+    <div class="panel">
+      <label for="date">Pick the date</label>
+      <input type="date" id="date">
+      <label>Pick the table time</label>
+      <div class="slots" id="slots">
+        <button data-slot="Morning"><i>🌅</i>Morning</button>
+        <button data-slot="Afternoon"><i>☀️</i>Afternoon</button>
+        <button data-slot="Evening"><i>🌆</i>Evening</button>
+        <button data-slot="Night"><i>🌙</i>Night</button>
+      </div>
+      <button class="cta" id="open">Deal me in</button>
+    </div>
+
+    <div class="panel" id="historyPanel">
+      <h2>Previous tables</h2>
+      <ul id="history"></ul>
+    </div>
+  </section>
+
+  <!-- TABLE -->
+  <section id="table" hidden>
+    <button class="ghost" id="back">‹ Lobby</button>
+    <h1 class="title small" id="tableTitle"></h1>
+
+    <form class="addrow" id="addForm">
+      <input type="text" id="pname" placeholder="Player name" maxlength="24" autocomplete="off" required>
+      <button class="cta">Seat player</button>
+    </form>
+
+    <div class="felt">
+      <div class="scroll">
+        <table id="grid"></table>
+      </div>
+      <p class="empty" id="empty">No one at the table yet. Seat your first player above.</p>
+    </div>
+
+    <div class="actions">
+      <button class="cta" id="addGame">+ New game</button>
+      <button class="gold" id="settle">Settle up</button>
+    </div>
+    <p class="hint">Enter each player's net result for the game: positive for chips won, negative for chips lost. Use ± to flip the sign.</p>
+  </section>
+</main>
+
+<!-- SETTLE -->
+<dialog id="settleDlg">
+  <h2>Final count</h2>
+  <p class="sub" id="settleSub"></p>
+  <ol id="board"></ol>
+  <div id="check"></div>
+  <h3>Who pays whom</h3>
+  <ul id="pays"></ul>
+  <div class="actions">
+    <button class="ghost" id="copy">Copy summary</button>
+    <button class="cta" id="closeDlg">Back to table</button>
+  </div>
+</dialog>
+
+<footer>
+  <button class="ghost" id="export">Export backup</button>
+  <label class="ghost filebtn">Import backup<input type="file" id="import" accept="application/json" hidden></label>
+  <button class="ghost" id="wipe">Clear this table</button>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -56,6 +56,7 @@
 
     <div class="actions">
       <button class="cta" id="addGame">+ New game</button>
+      <button class="ghost sfx" id="sfxBtn" aria-pressed="false">🔊 Jeethalal</button>
       <button class="gold" id="settle">Settle up</button>
     </div>
     <p class="hint">Enter each player's net result for the game: positive for chips won, negative for chips lost. Use ± to flip the sign. Every game must add up to 0 (see Game check). Totals appear only after you settle up.</p>
@@ -82,6 +83,8 @@
   <p id="warnMsg"></p>
   <div class="actions"><button class="cta" id="okWarn">Fix it</button></div>
 </dialog>
+
+<audio id="sfx" src="assets/Jeethalal_Final.mp3" preload="none"></audio>
 
 <footer>
   <button class="ghost" id="export">Export backup</button>

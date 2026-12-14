@@ -152,6 +152,16 @@
   $('#closeDlg').onclick = () => $('#settleDlg').close();
   $('#copy').onclick = async e => { try { await navigator.clipboard.writeText(summary); e.target.textContent = 'Copied!'; } catch { e.target.textContent = 'Copy failed'; } setTimeout(() => e.target.textContent = 'Copy summary', 1500); };
 
+  // SOUND BUTTON
+  const sfx = $('#sfx'), sfxBtn = $('#sfxBtn');
+  const sfxReset = () => { sfxBtn.textContent = '🔊 Jeethalal'; sfxBtn.setAttribute('aria-pressed', 'false'); };
+  sfxBtn.onclick = () => {
+    if (!sfx.paused) { sfx.pause(); sfx.currentTime = 0; return sfxReset(); }
+    sfx.play().then(() => { sfxBtn.textContent = '⏹ Stop'; sfxBtn.setAttribute('aria-pressed', 'true'); }).catch(() => alert('Could not play the audio.'));
+  };
+  sfx.onended = sfxReset;
+  $('#back').addEventListener('click', () => { sfx.pause(); sfx.currentTime = 0; sfxReset(); });
+
   // BACKUP
   $('#export').onclick = () => {
     const a = document.createElement('a');

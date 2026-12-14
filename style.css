@@ -93,5 +93,5 @@ tfoot .ok{color:var(--win)} tfoot .bad{color:#ffb86b}
 #winnerImgs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 #winnerImgs img{width:min(200px,45%)}
 #winner img.cut{border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 14px rgba(232,195,90,.8))}
-.ghost.sfx{font:700 1.15rem 'Barlow Condensed',sans-serif;letter-spacing:.05em;padding:13px 20px;border-radius:12px}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ghost.sfx[aria-pressed=true]{background:rgba(232,195,90,.2)}

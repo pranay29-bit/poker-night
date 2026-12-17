@@ -93,6 +93,7 @@ tfoot .ok{color:var(--win)} tfoot .bad{color:#ffb86b}
 #winnerImgs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 #winnerImgs img{width:min(200px,45%)}
 #winner img.cut{border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 14px rgba(232,195,90,.8))}
-.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.sounds{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.toprow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.sounds{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.sounds button{background:rgba(18,10,8,.78);width:100%;min-height:44px;padding:6px 8px;line-height:1.25}
 .sounds [aria-pressed=true]{background:rgba(232,195,90,.2)}

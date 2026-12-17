@@ -152,15 +152,56 @@
   $('#closeDlg').onclick = () => $('#settleDlg').close();
   $('#copy').onclick = async e => { try { await navigator.clipboard.writeText(summary); e.target.textContent = 'Copied!'; } catch { e.target.textContent = 'Copy failed'; } setTimeout(() => e.target.textContent = 'Copy summary', 1500); };
 
-  // SOUND BUTTON
-  const sfx = $('#sfx'), sfxBtn = $('#sfxBtn');
-  const sfxReset = () => { sfxBtn.textContent = '🔊 Jeethalal'; sfxBtn.setAttribute('aria-pressed', 'false'); };
-  sfxBtn.onclick = () => {
-    if (!sfx.paused) { sfx.pause(); sfx.currentTime = 0; return sfxReset(); }
-    sfx.play().then(() => { sfxBtn.textContent = '⏹ Stop'; sfxBtn.setAttribute('aria-pressed', 'true'); }).catch(() => alert('Could not play the audio.'));
-  };
-  sfx.onended = sfxReset;
-  $('#back').addEventListener('click', () => { sfx.pause(); sfx.currentTime = 0; sfxReset(); });
+  // SOUND BUTTONS
+  // To add a sound: put the MP3 in assets/ and add a line here
+  const SOUNDS = [
+    { name: 'Jeethalal', src: 'assets/Jeethalal_Final.mp3' },
+    { name: 'Ab Tu Gaya Beta', src: 'assets/ab-tu-gaya-beta-ab-dekh-tu-puneet.mp3' },
+    { name: 'Abhi Maza Aayega', src: 'assets/abhi-maza-ayagga.mp3' },
+    { name: 'CID Pakad Le', src: 'assets/chodu-cid-pakad-le.mp3' },
+    { name: 'CID Gaali', src: 'assets/cid-teri-ma-ki-chut.mp3' },
+    { name: 'Repta', src: 'assets/ek-gand-pe-repta-mara-n-sarak-pe-hagta-firega.mp3' },
+    { name: 'Jhaat Bhar Ka', src: 'assets/ek-jhaat-bhar-ka-aadmi.mp3' },
+    { name: 'Kya Takleef Hai', src: 'assets/is-sajjan-ko-kya-takleef-hai-bhai.mp3' },
+    { name: 'Jo Gareeb Hove', src: 'assets/jo-gareeb-hove-naa.mp3' },
+    { name: 'Sad Violin', src: 'assets/meme-violin-sad-violin.mp3' },
+    { name: 'Fah', src: 'assets/original-fah.mp3' },
+    { name: 'Teri G**d Mari', src: 'assets/teri-gand-mari.mp3' },
+    { name: 'Mystery', src: 'assets/tmpuz63ecih.mp3' }
+  ];
+  let playing = null;
+  function stopSound() {
+    if (!playing) return;
+    const { audio, btn, name } = playing;
+    playing = null;
+    audio.pause(); audio.currentTime = 0;
+    btn.textContent = '🔊 ' + name; btn.setAttribute('aria-pressed', 'false');
+  }
+  SOUNDS.forEach(({ name, src }) => {
+    const audio = new Audio();
+    const btn = document.createElement('button');
+    btn.className = 'ghost';
+    btn.textContent = '🔊 ' + name;
+    btn.setAttribute('aria-pressed', 'false');
+    // hide the button if its file is missing
+    audio.onerror = () => { btn.hidden = true; if (playing?.audio === audio) stopSound(); };
+    audio.onended = stopSound;
+    audio.preload = 'metadata';
+    audio.src = src;
+    btn.onclick = () => {
+      const same = playing?.audio === audio;
+      stopSound(); // only one sound at a time
+      if (same) return;
+      playing = { audio, btn, name };
+      btn.textContent = '⏹ Stop'; btn.setAttribute('aria-pressed', 'true');
+      audio.play().catch(e => {
+        if (e.name === 'AbortError') return; // stopped before it started
+        stopSound(); alert('Could not play the audio.');
+      });
+    };
+    $('#sounds').append(btn);
+  });
+  $('#back').addEventListener('click', stopSound);
 
   // BACKUP
   $('#export').onclick = () => {

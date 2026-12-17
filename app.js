@@ -170,6 +170,12 @@
     { name: 'Mystery', src: 'assets/tmpuz63ecih.mp3' }
   ];
   let playing = null;
+  let box = $('#sounds');
+  if (!box) { // older index.html: create the container and drop the old button
+    box = document.createElement('div'); box.className = 'sounds';
+    $('#sfxBtn')?.remove();
+    $('.toprow').append(box);
+  }
   function stopSound() {
     if (!playing) return;
     const { audio, btn, name } = playing;
@@ -183,8 +189,6 @@
     btn.className = 'ghost';
     btn.textContent = '🔊 ' + name;
     btn.setAttribute('aria-pressed', 'false');
-    // hide the button if its file is missing
-    audio.onerror = () => { btn.hidden = true; if (playing?.audio === audio) stopSound(); };
     audio.onended = stopSound;
     audio.preload = 'metadata';
     audio.src = src;
@@ -196,10 +200,10 @@
       btn.textContent = '⏹ Stop'; btn.setAttribute('aria-pressed', 'true');
       audio.play().catch(e => {
         if (e.name === 'AbortError') return; // stopped before it started
-        stopSound(); alert('Could not play the audio.');
+        stopSound(); alert('Could not play ' + src + '. Check that the file is there.');
       });
     };
-    $('#sounds').append(btn);
+    box.append(btn);
   });
   $('#back').addEventListener('click', stopSound);
 
